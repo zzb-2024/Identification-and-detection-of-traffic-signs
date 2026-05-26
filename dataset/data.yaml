@@ -1,0 +1,9 @@
+# Dataset config for Ultralytics YOLO.
+# Keep paths relative so the project works after cloning from GitHub.
+path: .
+train: images/train
+val: images/val
+test: images/test
+
+nc: 3
+names: ['class0', 'class1', 'class2']

@@ -1,0 +1,91 @@
+# Python
+__pycache__/
+**/__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Virtual environments / vendored dependencies
+.venv/
+venv/
+env/
+.vendor/
+
+# Environment and local machine config
+.env
+.env.*
+!.env.example
+*.local.json
+.claude/
+
+# Frontend dependencies and build output
+node_modules/
+**/node_modules/
+frontend-react/dist/
+frontend-react/.vite/
+dist/
+build/
+
+# Backend runtime data
+backend/app/data/uploads/
+backend/app/data/outputs/
+backend/app/data/ultralytics/
+
+# Keep gallery demo images in Git
+!backend/app/data/gallery/
+!backend/app/data/gallery/*.jpg
+
+# Dataset payloads are too large for normal GitHub commits
+dataset/images/
+dataset/labels/
+dataset/labels_bbox_backup/
+datasets/
+*.cache
+
+# Model weights and exported artifacts
+*.pt
+*.pth
+*.onnx
+*.engine
+*.tflite
+*.mlpackage
+
+# Training outputs: keep only lightweight curves needed by the demo page
+runs/
+runs-clean/**
+!runs-clean/
+!runs-clean/README.md
+!runs-clean/*/
+!runs-clean/*/results.csv
+!runs-clean/*/results.png
+best_models/
+_archive/
+wandb/
+
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Generated thesis / personal documents in the project root
+/安徽理工大学本科毕业设计说明书*.docx
+/基于改进YOLOv8-seg的夜间交通标志检测与实例分割研究.docx
+/实习报告*.md
+/简历项目介绍_夜间交通标志识别.md
+/论文指导意见*.md
+/论文目录.md
+/论文目录模板.jpg
+/1777347592846.png
+
+# Local thesis generation helpers
+/generate_thesis*.py
+/generate_figures.py
+/gen_enhance_structure.py
+/update_ch4.py
+/_thesis_tail.py
+/docs/references/

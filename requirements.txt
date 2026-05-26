@@ -1,0 +1,5 @@
+ultralytics>=8.3
+torch>=2.0
+torchvision
+pillow
+opencv-python-headless

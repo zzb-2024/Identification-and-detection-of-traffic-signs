@@ -1,0 +1,54 @@
+# YOLOv8n-NightSeg-v3: v2 + CARAFE 内容感知上采样
+#
+# 在 v2 基础上累加改进：
+#   继承 v2:
+#     1. LightAdaptiveEnhance — 端到端低光自适应增强（YOLO-LLTS 2025）
+#     2. C2f-EMA             — EMA注意力，仅在P4/P5深层加（SOD-YOLOv8 2024）
+#   新增 v3:
+#     3. CARAFE              — 内容感知特征重组上采样（Wang et al., ICCV 2019）
+#                              替换 neck 中两处 nn.Upsample(nearest)
+#                              直接改善 ProtoNet 接收到的特征质量 → mask 边缘更精细
+#                              预期 mask mAP +1~2%
+#
+# 注意：CARAFE 通道数为 nano 量级硬编码（width_multiple=0.25）
+#   第11层 CARAFE: c=256（SPPF 输出 1024×0.25=256）
+#   第14层 CARAFE: c=128（C2f[512] 输出 512×0.25=128）
+
+nc: 80
+scales:
+  n: [0.33, 0.25, 1024]
+
+backbone:
+  # --- 低光自适应增强前端 ---
+  - [-1, 1, LightAdaptiveEnhance, [3]]          # 0  增强模块 (3ch -> 3ch)
+
+  # --- 标准 Backbone ---
+  - [-1, 1, Conv, [64, 3, 2]]                   # 1-P1/2
+  - [-1, 1, Conv, [128, 3, 2]]                  # 2-P2/4
+  - [-1, 3, C2f, [128, True]]                   # 3
+  - [-1, 1, Conv, [256, 3, 2]]                  # 4-P3/8
+  - [-1, 6, C2f, [256, True]]                   # 5  标准C2f
+  - [-1, 1, Conv, [512, 3, 2]]                  # 6-P4/16
+  - [-1, 6, C2f_EMA, [512, True]]               # 7  ← EMA增强（深层特征）
+  - [-1, 1, Conv, [1024, 3, 2]]                 # 8-P5/32
+  - [-1, 3, C2f_EMA, [1024, True]]              # 9  ← EMA增强（深层特征）
+  - [-1, 1, SPPF, [1024, 5]]                    # 10
+
+head:
+  - [-1, 1, CARAFE, [256]]                      # 11 ← v3: 内容感知上采样（256ch, nano硬编码）
+  - [[-1, 7], 1, Concat, [1]]                   # 12 cat backbone P4
+  - [-1, 3, C2f, [512]]                         # 13  标准C2f
+
+  - [-1, 1, CARAFE, [128]]                      # 14 ← v3: 内容感知上采样（128ch, nano硬编码）
+  - [[-1, 5], 1, Concat, [1]]                   # 15 cat backbone P3
+  - [-1, 3, C2f, [256]]                         # 16 (P3/8)  标准C2f
+
+  - [-1, 1, Conv, [256, 3, 2]]                  # 17
+  - [[-1, 13], 1, Concat, [1]]                  # 18 cat head P4
+  - [-1, 3, C2f, [512]]                         # 19 (P4/16)  标准C2f
+
+  - [-1, 1, Conv, [512, 3, 2]]                  # 20
+  - [[-1, 10], 1, Concat, [1]]                  # 21 cat head P5
+  - [-1, 3, C2f, [1024]]                        # 22 (P5/32)  标准C2f
+
+  - [[16, 19, 22], 1, Segment, [nc, 32, 256]]   # Segment(P3, P4, P5)

@@ -1,0 +1,52 @@
+# YOLOv8n-seg-P2（自定义）：实例分割模型，输出 P2/4 - P5/32
+# 用途：作为“带 P2 的分割基线”，便于你按需求删除 P2 连接后对比。
+#
+# 说明：
+# - 结构基于 Ultralytics `yolov8-p2.yaml`（Detect 4 个尺度）与 `yolov8-seg.yaml`（Segment 3 个尺度）融合而来
+# - 最终 Segment 使用 4 个输入：P2, P3, P4, P5
+#
+# 训练时 nc 会被 dataset/data.yaml 覆盖
+
+nc: 80
+scales:
+  n: [0.33, 0.25, 1024]
+
+backbone:
+  - [-1, 1, Conv, [64, 3, 2]]     # 0-P1/2
+  - [-1, 1, Conv, [128, 3, 2]]    # 1-P2/4
+  - [-1, 3, C2f, [128, True]]
+  - [-1, 1, Conv, [256, 3, 2]]    # 3-P3/8
+  - [-1, 6, C2f, [256, True]]
+  - [-1, 1, Conv, [512, 3, 2]]    # 5-P4/16
+  - [-1, 6, C2f, [512, True]]
+  - [-1, 1, Conv, [1024, 3, 2]]   # 7-P5/32
+  - [-1, 3, C2f, [1024, True]]
+  - [-1, 1, SPPF, [1024, 5]]      # 9
+
+head:
+  - [-1, 1, nn.Upsample, [None, 2, "nearest"]]
+  - [[-1, 6], 1, Concat, [1]]      # cat backbone P4
+  - [-1, 3, C2f, [512]]            # 12
+
+  - [-1, 1, nn.Upsample, [None, 2, "nearest"]]
+  - [[-1, 4], 1, Concat, [1]]      # cat backbone P3
+  - [-1, 3, C2f, [256]]            # 15 (P3/8)
+
+  - [-1, 1, nn.Upsample, [None, 2, "nearest"]]
+  - [[-1, 2], 1, Concat, [1]]      # cat backbone P2
+  - [-1, 3, C2f, [128]]            # 18 (P2/4)
+
+  - [-1, 1, Conv, [128, 3, 2]]
+  - [[-1, 15], 1, Concat, [1]]     # cat head P3
+  - [-1, 3, C2f, [256]]            # 21 (P3/8)
+
+  - [-1, 1, Conv, [256, 3, 2]]
+  - [[-1, 12], 1, Concat, [1]]     # cat head P4
+  - [-1, 3, C2f, [512]]            # 24 (P4/16)
+
+  - [-1, 1, Conv, [512, 3, 2]]
+  - [[-1, 9], 1, Concat, [1]]      # cat head P5
+  - [-1, 3, C2f, [1024]]           # 27 (P5/32)
+
+  - [[18, 21, 24, 27], 1, Segment, [nc, 32, 256]]  # Segment(P2, P3, P4, P5)
+
